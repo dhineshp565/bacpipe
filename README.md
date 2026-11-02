@@ -4,22 +4,57 @@ A comprehensive Nextflow pipeline for whole genome assembly and analysis of bact
 
 **New:** BugPipe now supports pre-assembled FASTA files as input, allowing you to skip QC and assembly steps and proceed directly to typing and annotation.
 
-## Overview
+## Supported Bacteria for Serotyping
 
-BugPipe performs complete bacterial genome analysis including:
-- Quality control and read filtering (FASTQ mode)
-- Genome assembly and polishing (FASTQ mode)
-- Species identification
-- Multi-locus sequence typing (MLST)
-- Antimicrobial resistance (AMR) gene detection
-- Virulence factor identification
-- Assembly quality assessment
-- Optional genome annotation
-- Automated HTML report generation
+The following bacterial species are supported for serotype detection:
+
+| Species | Serotype Database | Database Source |
+|---------|-------------------|-----------------|
+| *Glaesserella parasuis* | gparasuis_serodb | [Howell et al 2015](https://doi.org/10.1128/jcm.01991-15) |
+| *Streptococcus suis* | ssuis_serodb | [Athey et al 2016](https://doi.org/10.1186/s12866-016-0782-8) |
+| *Mannheimia haemolytica* | mhaemolytica_serodb | [Iguchi et al 2025](https://doi.org/10.1038/s41598-025-97176-z) |
+| *Escherichia coli* | EcOH | [ABRicate built-in DB](https://github.com/tseemann/abricate) |
+| *Klebsiella aerogenes* | kaerogenes_serodb | [K-antigen](https://doi.org/10.1016/j.celrep.2024.114602); [O-antigen](https://doi.org/10.1038/s41598-020-73360-1) |
+| *Klebsiella pneumoniae* | Kaptive (kpsc_k, kpsc_o) | [Kaptive](https://kaptive-web.erc.monash.edu/) |
+| *Salmonella* | SISTR | [Yoshida et al 2016](https://doi.org/10.1371/journal.pone.0147101) |
+| *Staphylococcus aureus* | saureus_serodb | cap-5 and cap-8 only |
+| *Histophilus somni* | None | None |
+| *Actinobacillus pleuropneumoniae* | apleuropneumoniae_serodb | [Angen et al 2025](https://doi.org/10.1099/mgen.0.001434) |
+| *Pasteurella multocida* | pmultocida_serodb (sergroup and LPS reliable) (serovar level -not fully validated) | [Townsend et al 2025](https://doi.org/10.1128/jcm.39.3.924-929.2001) [Harper et al 2015] (https://doi.org/10.1128/jcm.02824-14)|
+
 
 **Two Input Modes:**
 - **FASTQ Mode (Default):** Complete workflow from raw reads to typed assemblies
 - **FASTA Mode:** Skip QC and assembly, start from pre-assembled genomes
+
+## Pipeline Workflow
+
+### FASTQ Mode (Default)
+1. **Input Processing:** Merges FASTQ files per sample
+2. **Quality Control:** Optional barcode/adapter trimming with Porechop
+3. **Assembly:** Genome assembly using Autocycler
+4. **Polishing:** Consensus polishing with Medaka
+5. **Quality Assessment:** Completeness evaluation with BUSCO
+6. **Typing & Annotation:**
+   - Species identification (rMLST)
+   - MLST typing ([MLST](https://github.com/tseemann/mlst) and [PubMLST](https://pubmlst.org/))
+   - AMR gene detection (Abricate + [CARD](https://card.mcmaster.ca/home))
+   - Virulence factor detection (Abricate + [VFDB](https://www.mgc.ac.cn/VFs/main.htm) or Species-specific custom database)
+   - Serotype detection (Abricate + Species-specific databases, plus [SISTR](https://github.com/phac-nml/sistr_cmd) for Salmonella and [Kaptive](https://github.com/klebgenomics/Kaptive) for Klebsiella)
+7. **Annotation:** Optional genome annotation using Bakta
+8. **Reporting:** Automated HTML report generation
+
+### FASTA Mode (Skip QC and Assembly)
+1. **Input Processing:** Load FASTA files (single file or directory)
+2. **Quality Assessment:** Completeness evaluation with BUSCO
+3. **Typing & Annotation:**
+   - Species identification (rMLST)
+   - MLST typing ([MLST](https://github.com/tseemann/mlst) and [PubMLST](https://pubmlst.org/))
+   - AMR gene detection (Abricate + [CARD](https://card.mcmaster.ca/home))
+   - Virulence factor detection (Abricate + [VFDB](https://www.mgc.ac.cn/VFs/main.htm) or Species-specific custom database)
+   - Serotype detection (Abricate + Species-specific databases, plus [SISTR](https://github.com/phac-nml/sistr_cmd) for Salmonella and [Kaptive](https://github.com/klebgenomics/Kaptive) for Klebsiella)
+4. **Annotation:** Optional genome annotation using Bakta
+5. **Reporting:** Automated HTML report generation
 
 ## Quick Start
 
@@ -120,52 +155,15 @@ Results/
 - Minimum 8 GB RAM
 - Multiple CPU cores recommended for parallel processing
 
-## Pipeline Workflow
+## License
+The bugpipe source code is licensed under the [MIT License](LICENSE).
 
-### FASTQ Mode (Default)
-1. **Input Processing:** Merges FASTQ files per sample
-2. **Quality Control:** Optional barcode/adapter trimming with Porechop
-3. **Assembly:** Genome assembly using Dragonflye (Flye)
-4. **Polishing:** Consensus polishing with Medaka
-5. **Quality Assessment:** Completeness evaluation with BUSCO
-6. **Typing & Annotation:**
-   - Species identification (rMLST)
-   - MLST typing ([MLST](https://github.com/tseemann/mlst) and [PubMLST](https://pubmlst.org/))
-   - AMR gene detection (Abricate + [CARD](https://card.mcmaster.ca/home))
-   - Virulence factor detection (Abricate + [VFDB](https://www.mgc.ac.cn/VFs/main.htm) or Species-specific custom database)
-   - Serotype detection (Abricate + Species-specific databases, plus [SISTR](https://github.com/phac-nml/sistr_cmd) for Salmonella and [Kaptive](https://github.com/klebgenomics/Kaptive) for Klebsiella)
-7. **Annotation:** Optional genome annotation using Bakta
-8. **Reporting:** Automated HTML report generation
+## rMLST / PubMLST
 
-### FASTA Mode (Skip QC and Assembly)
-1. **Input Processing:** Load FASTA files (single file or directory)
-2. **Quality Assessment:** Completeness evaluation with BUSCO
-3. **Typing & Annotation:**
-   - Species identification (rMLST)
-   - MLST typing ([MLST](https://github.com/tseemann/mlst) and [PubMLST](https://pubmlst.org/))
-   - AMR gene detection (Abricate + [CARD](https://card.mcmaster.ca/home))
-   - Virulence factor detection (Abricate + [VFDB](https://www.mgc.ac.cn/VFs/main.htm) or Species-specific custom database)
-   - Serotype detection (Abricate + Species-specific databases, plus [SISTR](https://github.com/phac-nml/sistr_cmd) for Salmonella and [Kaptive](https://github.com/klebgenomics/Kaptive) for Klebsiella)
-4. **Annotation:** Optional genome annotation using Bakta
-5. **Reporting:** Automated HTML report generation
+bugpipe uses the rMLST database and services provided through PubMLST.
+rMLST is licensed separately for academic, non-commercial use and is not covered by bugpipe’s MIT licence.
 
-## Supported Bacteria for Serotyping
-
-The following bacterial species are supported for serotype detection:
-
-| Species | Serotype Database | Database Source |
-|---------|-------------------|-----------------|
-| *Glaesserella parasuis* | gparasuis_serodb | [Howell et al 2015](https://doi.org/10.1128/jcm.01991-15) |
-| *Streptococcus suis* | ssuis_serodb | [Athey et al 2016](https://doi.org/10.1186/s12866-016-0782-8) |
-| *Mannheimia haemolytica* | mhaemolytica_serodb | [Iguchi et al 2025](https://doi.org/10.1038/s41598-025-97176-z) |
-| *Escherichia coli* | EcOH | [ABRicate built-in DB](https://github.com/tseemann/abricate) |
-| *Klebsiella aerogenes* | kaerogenes_serodb | [K-antigen](https://doi.org/10.1016/j.celrep.2024.114602); [O-antigen](https://doi.org/10.1038/s41598-020-73360-1) |
-| *Klebsiella pneumoniae* | Kaptive (kpsc_k, kpsc_o) | [Kaptive](https://kaptive-web.erc.monash.edu/) |
-| *Salmonella* | SISTR | [Yoshida et al 2016](https://doi.org/10.1371/journal.pone.0147101) |
-| *Staphylococcus aureus* | saureus_serodb | cap-5 and cap-8 only |
-| *Histophilus somni* | None | None |
-| *Actinobacillus pleuropneumoniae* | apleuropneumoniae_serodb | [Angen et al 2025](https://doi.org/10.1099/mgen.0.001434) |
-| *Pasteurella multocida* | pmultocida_serodb (sergroup and LPS reliable) (serovar level -not fully validated) | [Townsend et al 2025](https://doi.org/10.1128/jcm.39.3.924-929.2001) [Harper et al 2015] (https://doi.org/10.1128/jcm.02824-14)|
+Users must comply with the [rMLST licence](https://pubmlst.org/static/rmlst/rMLST_licence.pdf), and cite PubMLST where appropriate. Please cite: Jolley et al. 2018. Wellcome Open Research 3:124.
 
 ## Tools and References
 
